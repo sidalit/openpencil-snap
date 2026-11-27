@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=OpenPencil
+Comment=Open-source AI-native vector design tool
+Exec=openpencil %F
+Icon=${SNAP}/meta/gui/openpencil.png
+StartupWMClass=openpencil-desktop
+Terminal=false
+Categories=Graphics;

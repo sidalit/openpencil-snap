@@ -1,0 +1,132 @@
+name: openpencil
+base: core26
+version: '0.8.6'
+title: OpenPencil
+icon: snap/gui/openpencil.png
+summary: AI-native vector design tool that turns designs into code
+description: |
+  OpenPencil is a vector design editor with an AI assistant on the canvas.
+  Lay out pages with frames, shapes, text and components, manage design
+  variables and themes, import Figma, SVG and HTML files, and export images,
+  slide decks or code for React, Vue, Svelte, Flutter, SwiftUI and other
+  frameworks. Use openpencil.cli to drive the editor from scripts and AI
+  agents through its local MCP server.
+license: MIT AND OFL-1.1
+grade: stable
+confinement: strict
+website: https://op.zseven.tech
+source-code:
+  - https://github.com/ZSeven-W/openpencil
+  - https://github.com/sidalit/openpencil-snap
+issues:
+  - https://github.com/ZSeven-W/openpencil/issues
+  - https://github.com/sidalit/openpencil-snap/issues
+contact: https://github.com/sidalit/openpencil-snap/issues
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  openpencil:
+    command: bin/openpencil-desktop
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+      - network-bind
+      - removable-media
+
+  cli:
+    command: bin/op
+    extensions: [gnome]
+    plugs:
+      - home
+      - network
+      - network-bind
+      - removable-media
+
+parts:
+  skia-binaries:
+    plugin: dump
+    source:
+      - to amd64: https://github.com/rust-skia/skia-binaries/releases/download/0.97.2/skia-binaries-da8fc6731fc439bc3b6a-x86_64-unknown-linux-gnu-gl-jpegd-jpege-pdf-textlayout.tar.gz
+      - to arm64: https://github.com/rust-skia/skia-binaries/releases/download/0.97.2/skia-binaries-da8fc6731fc439bc3b6a-aarch64-unknown-linux-gnu-gl-jpegd-jpege-pdf-textlayout.tar.gz
+    source-type: file
+    source-checksum:
+      - to amd64: sha256/ee77fbd0183e854e297276705e4e8685837c6c7d0304472c97145fcd8f7f2cfc
+      - to arm64: sha256/2587dcaf11aab680ef8637d4192fc77a507c91e3a88bebb79d7993a4fefa1d1b
+    override-build: |
+      craftctl default
+      mkdir -p "$CRAFT_PART_INSTALL/usr/share/doc/openpencil/skia"
+      tar -xOzf skia-binaries-*.tar.gz skia-binaries/LICENSE_SKIA \
+        > "$CRAFT_PART_INSTALL/usr/share/doc/openpencil/skia/LICENSE"
+    organize:
+      skia-binaries-*.tar.gz: build-deps/skia/
+    stage:
+      - build-deps/skia
+      - usr/share/doc/openpencil/skia
+    prime:
+      - -build-deps
+
+  openpencil:
+    plugin: rust
+    after: [skia-binaries]
+    source: https://github.com/ZSeven-W/openpencil.git
+    source-tag: v$SNAPCRAFT_PROJECT_VERSION
+    source-depth: 1
+    source-submodules:
+      - vendor/agent
+      - vendor/casement
+      - vendor/jian
+    rust-channel: stable
+    build-environment:
+      - SKIA_BINARIES_URL: file://$CRAFT_STAGE/build-deps/skia/skia-binaries-{key}.tar.gz
+    build-packages:
+      - build-essential
+      - cmake
+      - patch
+      - perl
+      - pkg-config
+      - libegl1-mesa-dev
+      - libfontconfig1-dev
+      - libfreetype-dev
+      - libgbm-dev
+      - libgles2-mesa-dev
+      - libssl-dev
+      - libwayland-dev
+      - libxcb-render0-dev
+      - libxcb-shape0-dev
+      - libxcb-xfixes0-dev
+      - libxkbcommon-dev
+      - libxkbcommon-x11-dev
+    stage-packages:
+      - libxkbcommon-x11-0
+      - zenity
+    override-pull: |
+      craftctl default
+      # Use the upstream source-only authentication stub.
+      rm -rf crates/op-auth-bridge/prebuilt
+      patch -p1 < "$CRAFT_PROJECT_DIR/snap/patches/disable-update-check.patch"
+    override-build: |
+      cargo build --locked --release -p op-host-desktop -p op-cli \
+        --features op-host-desktop/pinned-skia-binaries
+      install -Dm755 -t "$CRAFT_PART_INSTALL/bin" \
+        target/release/openpencil-desktop target/release/op
+      doc="$CRAFT_PART_INSTALL/usr/share/doc/openpencil"
+      install -Dm644 LICENSE "$doc/LICENSE"
+      install -Dm644 crates/op-auth-bridge/NOTICE "$doc/op-auth-bridge/NOTICE"
+      install -Dm644 -t "$doc/fonts" packaging/shared/fonts/NOTICE.txt \
+        packaging/shared/fonts/OFL-*.txt
+      for vendored in agent anthropic-agent-sdk casement jian; do
+        install -Dm644 "vendor/$vendored/LICENSE" "$doc/$vendored/LICENSE"
+      done
+
+  ssh-tools:
+    plugin: nil
+    build-attributes: [enable-patchelf]
+    stage-slices:
+      - openssh-client_bins
+    stage:
+      - -lib
+      - -lib64

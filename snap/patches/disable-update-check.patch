@@ -1,0 +1,12 @@
+--- a/crates/op-host-desktop/src/update_check.rs
++++ b/crates/op-host-desktop/src/update_check.rs
+@@ -119,6 +119,9 @@
+ /// non-draft release, including prereleases. Blocking — only ever called on the
+ /// probe worker thread.
+ fn check_latest_release() -> UpdateStatus {
++    if std::env::var_os("SNAP").is_some() {
++        return UpdateStatus::UpToDate;
++    }
+     let Some(tag) = fetch_latest_tag() else {
+         return UpdateStatus::Error;
+     };
