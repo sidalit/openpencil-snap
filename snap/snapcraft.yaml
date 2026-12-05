@@ -82,6 +82,7 @@ parts:
     rust-channel: stable
     build-environment:
       - SKIA_BINARIES_URL: file://$CRAFT_STAGE/build-deps/skia/skia-binaries-{key}.tar.gz
+      - LIBZ_SYS_STATIC: '1'
     build-packages:
       - build-essential
       - cmake
