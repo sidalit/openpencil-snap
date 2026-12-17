@@ -1,6 +1,6 @@
 name: openpencil
 base: core26
-version: '0.8.6'
+version: '0.9.3'
 title: OpenPencil
 icon: snap/gui/openpencil.png
 summary: AI-native vector design tool that turns designs into code
@@ -49,31 +49,8 @@ apps:
       - removable-media
 
 parts:
-  skia-binaries:
-    plugin: dump
-    source:
-      - to amd64: https://github.com/rust-skia/skia-binaries/releases/download/0.97.2/skia-binaries-da8fc6731fc439bc3b6a-x86_64-unknown-linux-gnu-gl-jpegd-jpege-pdf-textlayout.tar.gz
-      - to arm64: https://github.com/rust-skia/skia-binaries/releases/download/0.97.2/skia-binaries-da8fc6731fc439bc3b6a-aarch64-unknown-linux-gnu-gl-jpegd-jpege-pdf-textlayout.tar.gz
-    source-type: file
-    source-checksum:
-      - to amd64: sha256/ee77fbd0183e854e297276705e4e8685837c6c7d0304472c97145fcd8f7f2cfc
-      - to arm64: sha256/2587dcaf11aab680ef8637d4192fc77a507c91e3a88bebb79d7993a4fefa1d1b
-    override-build: |
-      craftctl default
-      mkdir -p "$CRAFT_PART_INSTALL/usr/share/doc/openpencil/skia"
-      tar -xOzf skia-binaries-*.tar.gz skia-binaries/LICENSE_SKIA \
-        > "$CRAFT_PART_INSTALL/usr/share/doc/openpencil/skia/LICENSE"
-    organize:
-      skia-binaries-*.tar.gz: build-deps/skia/
-    stage:
-      - build-deps/skia
-      - usr/share/doc/openpencil/skia
-    prime:
-      - -build-deps
-
   openpencil:
     plugin: rust
-    after: [skia-binaries]
     source: https://github.com/ZSeven-W/openpencil.git
     source-tag: v$SNAPCRAFT_PROJECT_VERSION
     source-depth: 1
@@ -83,7 +60,6 @@ parts:
       - vendor/jian
     rust-channel: stable
     build-environment:
-      - SKIA_BINARIES_URL: file://$CRAFT_STAGE/build-deps/skia/skia-binaries-{key}.tar.gz
       - LIBZ_SYS_STATIC: '1'
     build-packages:
       - build-essential
@@ -112,8 +88,7 @@ parts:
       rm -rf crates/op-auth-bridge/prebuilt
       patch -p1 < "$CRAFT_PROJECT_DIR/snap/patches/disable-update-check.patch"
     override-build: |
-      cargo build --locked --release -p op-host-desktop -p op-cli \
-        --features op-host-desktop/pinned-skia-binaries
+      cargo build --locked --release -p op-host-desktop -p op-cli
       install -Dm755 -t "$CRAFT_PART_INSTALL/bin" \
         target/release/openpencil-desktop target/release/op
       doc="$CRAFT_PART_INSTALL/usr/share/doc/openpencil"
