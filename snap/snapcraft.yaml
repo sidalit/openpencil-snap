@@ -1,6 +1,6 @@
 name: openpencil
 base: core26
-version: '0.9.3'
+version: '0.11.0'
 title: OpenPencil
 icon: snap/gui/openpencil.png
 summary: AI-native vector design tool that turns designs into code
