@@ -5,12 +5,32 @@ title: OpenPencil
 icon: snap/gui/openpencil.png
 summary: AI-native vector design tool that turns designs into code
 description: |
-  OpenPencil is a vector design editor with an AI assistant on the canvas.
-  Lay out pages with frames, shapes, text and components, manage design
-  variables and themes, import Figma, SVG and HTML files, and export images,
-  slide decks or code for React, Vue, Svelte, Flutter, SwiftUI and other
-  frameworks. Use openpencil.cli to drive the editor from scripts and AI
-  agents through its local MCP server.
+  OpenPencil is a vector design editor with an AI assistant on the canvas. Lay
+  out pages with frames, shapes, text and components, manage design variables
+  and themes, import Figma, SVG and HTML files, and export images, slide decks
+  or code for React, Vue, Svelte, Flutter, SwiftUI and other frameworks.
+
+  **Requirements**
+
+  The AI assistant needs an API key from an AI provider.
+
+  **Getting started**
+
+  Open OpenPencil from your application menu. To drive the editor from
+  scripts, use openpencil.cli:
+
+     openpencil.cli start --headless --file ~/design.op
+     openpencil.cli insert_node kind=rect name=Box x=10 y=20 width=100 height=60
+     openpencil.cli export --output ~/design.png
+     openpencil.cli stop
+
+  To use it from an AI agent, turn on the live MCP server in the settings and
+  add its address to your agent, `http://127.0.0.1:3100/mcp` by default.
+
+  **Access**
+
+  OpenPencil can open files in your home directory. AI assistants installed on
+  your system, such as Claude Code or Codex, cannot be started from it.
 license: MIT AND OFL-1.1
 grade: stable
 confinement: strict
